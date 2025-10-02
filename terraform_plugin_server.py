@@ -27,7 +27,6 @@ import pandas as pd
 import io
 from typing import List, Dict
 
-# Импорт сгенерированных protobuf файлов
 import terraform_log_plugin_pb2
 import terraform_log_plugin_pb2_grpc
 
@@ -41,14 +40,13 @@ class TerraformLogProcessor(terraform_log_plugin_pb2_grpc.TerraformLogProcessorS
         Фильтрация логов по регулярному выражению
         """
         try:
-            print(f"🔍 Получен запрос фильтрации: pattern='{request.pattern}', field='{request.filter_field}'")
-            print(f"📊 Количество логов для обработки: {len(request.logs)}")
+            print(f"Получен запрос фильтрации: pattern='{request.pattern}', field='{request.filter_field}'")
+            print(f"Количество логов для обработки: {len(request.logs)}")
             
             filtered_logs = []
             pattern = request.pattern
             field = request.filter_field or "message"
             
-            # Компилируем регулярное выражение
             flags = 0 if request.case_sensitive else re.IGNORECASE
             try:
                 regex = re.compile(pattern, flags)
@@ -60,13 +58,12 @@ class TerraformLogProcessor(terraform_log_plugin_pb2_grpc.TerraformLogProcessorS
                     error_message=f"Неверное регулярное выражение: {e}"
                 )
             
-            # Фильтруем записи
             for log_entry in request.logs:
                 field_value = getattr(log_entry, field, "")
                 if regex.search(field_value):
                     filtered_logs.append(log_entry)
             
-            print(f"✅ Отфильтровано записей: {len(filtered_logs)}")
+            print(f"Отфильтровано записей: {len(filtered_logs)}")
             
             return terraform_log_plugin_pb2.FilterResponse(
                 filtered_logs=filtered_logs,
@@ -76,7 +73,7 @@ class TerraformLogProcessor(terraform_log_plugin_pb2_grpc.TerraformLogProcessorS
             )
             
         except Exception as e:
-            print(f"❌ Ошибка фильтрации: {e}")
+            print(f"Ошибка фильтрации: {e}")
             return terraform_log_plugin_pb2.FilterResponse(
                 filtered_logs=[],
                 total_matched=0,
@@ -89,11 +86,10 @@ class TerraformLogProcessor(terraform_log_plugin_pb2_grpc.TerraformLogProcessorS
         Получение статистики по логам
         """
         try:
-            print(f"📈 Получен запрос статистики для {len(request.logs)} записей")
+            print(f"Получен запрос статистики для {len(request.logs)} записей")
             
             statistics = {}
             
-            # Группировка по указанным полям
             for field in request.group_by_fields or ["level"]:
                 field_stats = {}
                 
@@ -104,15 +100,13 @@ class TerraformLogProcessor(terraform_log_plugin_pb2_grpc.TerraformLogProcessorS
                     else:
                         field_stats[field_value] = 1
                 
-                # Добавляем в общую статистику с префиксом поля
                 for key, count in field_stats.items():
                     statistics[f"{field}_{key}"] = count
             
-            # Общие метрики
             statistics["total_records"] = len(request.logs)
             statistics["unique_tf_req_ids"] = len(set(log.tf_req_id for log in request.logs if log.tf_req_id))
             
-            print(f"✅ Сгенерирована статистика: {len(statistics)} метрик")
+            print(f"Сгенерирована статистика: {len(statistics)} метрик")
             
             return terraform_log_plugin_pb2.StatisticsResponse(
                 statistics=statistics,
@@ -120,7 +114,7 @@ class TerraformLogProcessor(terraform_log_plugin_pb2_grpc.TerraformLogProcessorS
             )
             
         except Exception as e:
-            print(f"❌ Ошибка статистики: {e}")
+            print(f"Ошибка статистики: {e}")
             return terraform_log_plugin_pb2.StatisticsResponse(
                 statistics={},
                 status="ERROR"
@@ -131,9 +125,8 @@ class TerraformLogProcessor(terraform_log_plugin_pb2_grpc.TerraformLogProcessorS
         Экспорт логов в различные форматы
         """
         try:
-            print(f"💾 Экспорт {len(request.logs)} записей в формат {request.format}")
+            print(f"Экспорт {len(request.logs)} записей в формат {request.format}")
             
-            # Преобразуем protobuf логи в pandas DataFrame
             data = []
             for log_entry in request.logs:
                 data.append({
@@ -150,7 +143,6 @@ class TerraformLogProcessor(terraform_log_plugin_pb2_grpc.TerraformLogProcessorS
             
             df = pd.DataFrame(data)
             
-            # Экспорт в зависимости от формата
             if request.format.lower() == "json":
                 content = df.to_json(orient='records', indent=2).encode('utf-8')
                 content_type = "application/json"
@@ -172,7 +164,7 @@ class TerraformLogProcessor(terraform_log_plugin_pb2_grpc.TerraformLogProcessorS
             else:
                 raise ValueError(f"Неподдерживаемый формат: {request.format}")
             
-            print(f"✅ Экспорт завершен: {filename}, размер: {len(content)} байт")
+            print(f"Экспорт завершен: {filename}, размер: {len(content)} байт")
             
             return terraform_log_plugin_pb2.ExportResponse(
                 file_content=content,
@@ -182,7 +174,7 @@ class TerraformLogProcessor(terraform_log_plugin_pb2_grpc.TerraformLogProcessorS
             )
             
         except Exception as e:
-            print(f"❌ Ошибка экспорта: {e}")
+            print(f"Ошибка экспорта: {e}")
             return terraform_log_plugin_pb2.ExportResponse(
                 file_content=b"",
                 filename="",
@@ -191,11 +183,9 @@ class TerraformLogProcessor(terraform_log_plugin_pb2_grpc.TerraformLogProcessorS
             )
 
 def serve():
-    """Запуск gRPC сервера"""
     print("🚀 Запуск Terraform LogViewer gRPC Plugin Server")
     print("=" * 60)
     
-    # Создаем сервер
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
     terraform_log_plugin_pb2_grpc.add_TerraformLogProcessorServicer_to_server(
         TerraformLogProcessor(), server
@@ -205,24 +195,23 @@ def serve():
     listen_addr = '[::]:50051'
     server.add_insecure_port(listen_addr)
     
-    # Запускаем сервер
     server.start()
-    print(f"✅ gRPC сервер запущен на {listen_addr}")
-    print("📋 Доступные методы:")
+    print(f"gRPC сервер запущен на {listen_addr}")
+    print("Доступные методы:")
     print("   • FilterByPattern - фильтрация по regex")
     print("   • GetStatistics - агрегация статистики")
     print("   • ExportLogs - экспорт в JSON/CSV/XLSX")
     print()
-    print("🔄 Ожидание запросов...")
+    print("Ожидание запросов...")
     print("Для остановки нажмите Ctrl+C")
     
     try:
         while True:
             time.sleep(86400)  # Спим сутки
     except KeyboardInterrupt:
-        print("\n🛑 Получен сигнал остановки")
+        print("\n Получен сигнал остановки")
         server.stop(0)
-        print("✅ gRPC сервер остановлен")
+        print("gRPC сервер остановлен")
 
 if __name__ == '__main__':
     serve()

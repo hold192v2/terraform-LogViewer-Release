@@ -1,17 +1,10 @@
 """
-Terraform LogViewer Parser v3.0 - С поддержкой SQLite
-Парсер для логов Terraform с State Machine + Database интеграцией
-Автор: [Ваша команда]
-Дата: 02.10.2025
-
 НОВЫЕ ВОЗМОЖНОСТИ в версии 3.0:
 - Сохранение результатов парсинга в SQLite базу данных
 - Индексы для быстрого поиска по всем ключевым полям
 - API методы для многокритериального поиска
 - Подготовка данных для веб-интерфейса
 - Полнотекстовый поиск по сообщениям
-
-Подготовка к контрольной точке #2: Поиск, фильтрация и визуализация
 """
 
 import json
@@ -112,12 +105,12 @@ class TerraformLogParser:
             True если инициализация успешна
         """
         try:
-            print(f"🗄️  Инициализация базы данных: {db_path}")
+            print(f"Инициализация базы данных: {db_path}")
             
             # Удаляем старую БД если есть
             if os.path.exists(db_path):
                 os.remove(db_path)
-                print(f"🗑️  Удалена старая база данных")
+                print(f"Удалена старая база данных")
             
             self.db_connection = sqlite3.connect(db_path)
             self.db_connection.row_factory = sqlite3.Row  # Для доступа к колонкам по имени
@@ -173,11 +166,11 @@ class TerraformLogParser:
             cursor.execute("CREATE INDEX idx_state_line ON state_transitions(line_number)")
             
             self.db_connection.commit()
-            print(f"✅ База данных инициализирована с индексами")
+            print(f"База данных инициализирована с индексами")
             return True
             
         except Exception as e:
-            print(f"❌ Ошибка инициализации БД: {e}")
+            print(f"Ошибка инициализации БД: {e}")
             return False
 
     def save_to_database(self) -> bool:
@@ -188,11 +181,11 @@ class TerraformLogParser:
             True если сохранение успешно
         """
         if not self.db_connection:
-            print("❌ База данных не инициализирована")
+            print("База данных не инициализирована")
             return False
             
         try:
-            print(f"💾 Сохранение {len(self.records)} записей в базу данных...")
+            print(f"Сохранение {len(self.records)} записей в базу данных...")
             
             cursor = self.db_connection.cursor()
             
@@ -244,13 +237,13 @@ class TerraformLogParser:
             self.db_connection.commit()
             self.stats['db_records_saved'] = len(records_data)
             
-            print(f"✅ Сохранено записей: {len(records_data)}")
-            print(f"✅ Сохранено переходов состояний: {len(transitions_data)}")
+            print(f"Сохранено записей: {len(records_data)}")
+            print(f"Сохранено переходов состояний: {len(transitions_data)}")
             
             return True
             
         except Exception as e:
-            print(f"❌ Ошибка сохранения в БД: {e}")
+            print(f"Ошибка сохранения в БД: {e}")
             return False
 
     def search_records(
@@ -281,7 +274,7 @@ class TerraformLogParser:
             Список найденных записей
         """
         if not self.db_connection:
-            print("❌ База данных не подключена")
+            print("База данных не подключена")
             return []
         
         try:
@@ -338,11 +331,11 @@ class TerraformLogParser:
                 record = dict(row)
                 results.append(record)
             
-            print(f"✅ Найдено записей: {len(results)}")
+            print(f"Найдено записей: {len(results)}")
             return results
             
         except Exception as e:
-            print(f"❌ Ошибка поиска: {e}")
+            print(f"Ошибка поиска: {e}")
             return []
 
     def get_grouped_by_req_id(self, tf_req_id: str) -> List[Dict[str, Any]]:
@@ -375,7 +368,7 @@ class TerraformLogParser:
             return [row[0] for row in results]
             
         except Exception as e:
-            print(f"❌ Ошибка получения типов ресурсов: {e}")
+            print(f"Ошибка получения типов ресурсов: {e}")
             return []
 
     def get_database_stats(self) -> Dict[str, Any]:
@@ -432,7 +425,7 @@ class TerraformLogParser:
             return stats
             
         except Exception as e:
-            print(f"❌ Ошибка получения статистики БД: {e}")
+            print(f"Ошибка получения статистики БД: {e}")
             return {}
 
     # ===============================
@@ -441,8 +434,8 @@ class TerraformLogParser:
 
     def parse_file(self, filepath: str) -> List[Dict[str, Any]]:
         """Основной метод парсинга файла с State Machine"""
-        print(f"🔄 Начинаем парсинг файла с State Machine: {filepath}")
-        print(f"📊 Начальное состояние: {self.current_state.value}")
+        print(f"Начинаем парсинг файла с State Machine: {filepath}")
+        print(f"Начальное состояние: {self.current_state.value}")
         
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"Файл не найден: {filepath}")
@@ -673,9 +666,11 @@ def main():
     print("=" * 70)
     
     parser = TerraformLogParser()
-    log_file_path = r"C:\Users\kiril\OneDrive\Рабочий стол\Parser\log 1.json"
-    db_path = r"C:\Users\kiril\OneDrive\Рабочий стол\Parser\terraform_logs.db"
-    
+    relative_path_json = "log 1.json"
+    relative_db_path = "terraform_logs.db"
+    log_file_path = os.path.abspath(relative_path_json)
+    db_path = os.path.abspath(relative_db_path)
+
     try:
         # Шаг 1: Инициализация базы данных
         if not parser.init_database(db_path):

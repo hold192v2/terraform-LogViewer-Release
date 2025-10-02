@@ -34,7 +34,7 @@ class TerraformLogViewerLauncher:
         """Создание необходимых директорий"""
         self.logs_dir.mkdir(exist_ok=True)
         (self.base_dir / "data").mkdir(exist_ok=True)
-        print(f"✅ Директории созданы: {self.logs_dir}, ./data")
+        print(f"Директории созданы: {self.logs_dir}, ./data")
         
     def check_dependencies(self):
         """Проверка установленных зависимостей"""
@@ -50,17 +50,17 @@ class TerraformLogViewerLauncher:
                     import grpc
                 else:
                     __import__(package)
-                print(f"  ✅ {package}")
+                print(f" {package}")
             except ImportError:
                 missing.append(package)
-                print(f"  ❌ {package} - не установлен")
+                print(f" {package} - не установлен")
         
         if missing:
-            print(f"\n⚠️  Установите недостающие пакеты:")
+            print(f"\nУстановите недостающие пакеты:")
             print(f"pip install -r requirements.txt")
             return False
         
-        print("✅ Все зависимости установлены")
+        print("Все зависимости установлены")
         return True
     
     def compile_protobuf(self):
@@ -68,10 +68,10 @@ class TerraformLogViewerLauncher:
         proto_file = self.base_dir / "terraform_log_plugin.proto"
         
         if not proto_file.exists():
-            print(f"⚠️  Protobuf файл не найден: {proto_file}")
+            print(f" Protobuf файл не найден: {proto_file}")
             return False
-            
-        print("🔧 Компиляция protobuf...")
+        
+        print("Компиляция protobuf...")
         try:
             cmd = [
                 sys.executable, "-m", "grpc_tools.protoc",
@@ -84,14 +84,14 @@ class TerraformLogViewerLauncher:
             result = subprocess.run(cmd, cwd=self.base_dir, capture_output=True, text=True)
             
             if result.returncode == 0:
-                print("✅ Protobuf скомпилирован успешно")
+                print("Protobuf скомпилирован успешно")
                 return True
             else:
-                print(f"❌ Ошибка компиляции protobuf: {result.stderr}")
+                print(f"Ошибка компиляции protobuf: {result.stderr}")
                 return False
                 
         except Exception as e:
-            print(f"❌ Ошибка компиляции protobuf: {e}")
+            print(f"Ошибка компиляции protobuf: {e}")
             return False
     
     def process_logs(self):
@@ -99,35 +99,29 @@ class TerraformLogViewerLauncher:
         if not self.auto_process:
             return True
             
-        print("📊 Поиск и обработка логов...")
+        print("Поиск и обработка логов...")
         
-        # Поиск JSON файлов в директории логов
         json_files = list(self.logs_dir.glob("*.json"))
         
         if not json_files:
-            print(f"⚠️  JSON файлы не найдены в {self.logs_dir}")
-            print("💡 Поместите файлы логов Terraform (*.json) в директорию logs/")
-            return True  # Не критично, пользователь может загрузить через UI
+            print(f" JSON файлы не найдены в {self.logs_dir}")
+            print("Поместите файлы логов Terraform (*.json) в директорию logs/")
+            return True  
         
-        print(f"📁 Найдено файлов логов: {len(json_files)}")
+        print(f"Найдено файлов логов: {len(json_files)}")
         
-        # Запуск парсера для каждого файла
         parser_script = self.base_dir / "terraform_parser_v3.py"
         
         if not parser_script.exists():
-            print(f"❌ Парсер не найден: {parser_script}")
+            print(f"Парсер не найден: {parser_script}")
             return False
         
         try:
-            # Модифицированный запуск парсера
             import sys
             sys.path.append(str(self.base_dir))
             
-            # Импортируем и запускаем парсер программно
             print("⚙️  Запуск парсера логов...")
-            
-            # Здесь должна быть логика парсинга
-            # Для упрощения создадим пустую БД, если её нет
+    
             db_path = self.base_dir / "terraform_logs.db"
             if not db_path.exists():
                 import sqlite3
@@ -150,33 +144,33 @@ class TerraformLogViewerLauncher:
                     )
                 """)
                 conn.close()
-                print("✅ База данных создана")
+                print("База данных создана")
             
             return True
             
         except Exception as e:
-            print(f"❌ Ошибка обработки логов: {e}")
+            print(f"Ошибка обработки логов: {e}")
             return False
     
     def start_grpc_server(self):
         """Запуск gRPC сервера"""
-        print("🚀 Запуск gRPC сервера...")
+        print("Запуск gRPC сервера...")
         try:
             process = subprocess.Popen([
                 sys.executable, "terraform_plugin_server.py"
             ], cwd=self.base_dir)
             
             self.processes.append(("gRPC Server", process))
-            print("✅ gRPC сервер запущен (PID: {})".format(process.pid))
+            print("gRPC сервер запущен (PID: {})".format(process.pid))
             return True
             
         except Exception as e:
-            print(f"❌ Ошибка запуска gRPC сервера: {e}")
+            print(f"Ошибка запуска gRPC сервера: {e}")
             return False
     
     def start_fastapi(self):
         """Запуск FastAPI сервера"""
-        print("🚀 Запуск FastAPI сервера...")
+        print("Запуск FastAPI сервера...")
         try:
             process = subprocess.Popen([
                 sys.executable, "-m", "uvicorn",
@@ -187,16 +181,15 @@ class TerraformLogViewerLauncher:
             ], cwd=self.base_dir)
             
             self.processes.append(("FastAPI Server", process))
-            print("✅ FastAPI сервер запущен (PID: {}) - http://localhost:8000".format(process.pid))
+            print("FastAPI сервер запущен (PID: {}) - http://localhost:8000".format(process.pid))
             return True
             
         except Exception as e:
-            print(f"❌ Ошибка запуска FastAPI сервера: {e}")
+            print(f" Ошибка запуска FastAPI сервера: {e}")
             return False
     
     def start_streamlit(self):
-        """Запуск Streamlit интерфейса"""
-        print("🚀 Запуск Streamlit интерфейса...")
+        print(" Запуск Streamlit интерфейса...")
         try:
             process = subprocess.Popen([
                 sys.executable, "-m", "streamlit", "run",
@@ -206,16 +199,16 @@ class TerraformLogViewerLauncher:
             ], cwd=self.base_dir)
             
             self.processes.append(("Streamlit App", process))
-            print("✅ Streamlit запущен (PID: {}) - http://localhost:8501".format(process.pid))
+            print("Streamlit запущен (PID: {}) - http://localhost:8501".format(process.pid))
             return True
             
         except Exception as e:
-            print(f"❌ Ошибка запуска Streamlit: {e}")
+            print(f"Ошибка запуска Streamlit: {e}")
             return False
     
     def open_browser(self):
         """Открытие браузера"""
-        print("🌐 Открытие браузера...")
+        print("Открытие браузера...")
         time.sleep(3)  # Ждем запуска сервисов
         try:
             webbrowser.open("http://localhost:8501")
@@ -227,7 +220,7 @@ class TerraformLogViewerLauncher:
     def setup_signal_handlers(self):
         """Настройка обработчиков сигналов для graceful shutdown"""
         def signal_handler(sig, frame):
-            print("\n🛑 Получен сигнал остановки...")
+            print("\n Получен сигнал остановки...")
             self.shutdown()
             sys.exit(0)
         
@@ -236,12 +229,12 @@ class TerraformLogViewerLauncher:
     
     def shutdown(self):
         """Graceful shutdown всех сервисов"""
-        print("🛑 Остановка всех сервисов...")
+        print("Остановка всех сервисов...")
         
         for name, process in self.processes:
             try:
                 if process.poll() is None:  # Процесс еще работает
-                    print(f"  🔄 Остановка {name} (PID: {process.pid})")
+                    print(f"Остановка {name} (PID: {process.pid})")
                     
                     # Попытка мягкой остановки
                     process.terminate()
@@ -249,10 +242,10 @@ class TerraformLogViewerLauncher:
                     # Ждем завершения
                     try:
                         process.wait(timeout=5)
-                        print(f"  ✅ {name} остановлен")
+                        print(f" {name} остановлен")
                     except subprocess.TimeoutExpired:
                         # Принудительная остановка
-                        print(f"  🔨 Принудительная остановка {name}")
+                        print(f" Принудительная остановка {name}")
                         process.kill()
                         process.wait()
                         
