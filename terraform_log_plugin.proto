@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package terraform_log_plugin;
+
+// Сервис для фильтрации и обработки логов Terraform
+service TerraformLogProcessor {
+    // Фильтрация логов по регулярному выражению
+    rpc FilterByPattern(FilterRequest) returns (FilterResponse);
+    
+    // Агрегация статистики по логам
+    rpc GetStatistics(StatisticsRequest) returns (StatisticsResponse);
+    
+    // Экспорт отфильтрованных логов
+    rpc ExportLogs(ExportRequest) returns (ExportResponse);
+}
+
+// Запрос для фильтрации
+message FilterRequest {
+    repeated LogEntry logs = 1;
+    string pattern = 2;
+    string filter_field = 3; // "message", "level", "module" и т.д.
+    bool case_sensitive = 4;
+}
+
+// Ответ с отфильтрованными логами
+message FilterResponse {
+    repeated LogEntry filtered_logs = 1;
+    int32 total_matched = 2;
+    string status = 3;
+    string error_message = 4;
+}
+
+// Запрос статистики
+message StatisticsRequest {
+    repeated LogEntry logs = 1;
+    repeated string group_by_fields = 2; // например, ["level", "section"]
+}
+
+// Ответ со статистикой
+message StatisticsResponse {
+    map<string, int32> statistics = 1;
+    string status = 2;
+}
+
+// Запрос на экспорт
+message ExportRequest {
+    repeated LogEntry logs = 1;
+    string format = 2; // "json", "csv", "xlsx"
+    string filename = 3;
+}
+
+// Ответ с экспортом
+message ExportResponse {
+    bytes file_content = 1;
+    string filename = 2;
+    string content_type = 3;
+    string status = 4;
+}
+
+// Структура записи лога
+message LogEntry {
+    int32 line_number = 1;
+    string timestamp = 2;
+    string level = 3;
+    string section = 4;
+    string tf_req_id = 5;
+    string tf_resource_type = 6;
+    string message = 7;
+    string tf_http_req_body = 8;
+    string tf_http_res_body = 9;
+    string module = 10;
+    string caller = 11;
+    string record_type = 12;
+}
